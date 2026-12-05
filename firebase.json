@@ -1,0 +1,38 @@
+
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "duhok-build",
+          "appId": "1:36921697619:android:bafa5b5421ac1518172da6",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "duhok-build",
+          "configurations": {
+            "android": "1:36921697619:android:bafa5b5421ac1518172da6",
+            "ios": "1:36921697619:ios:fb9480eeb222be02172da6",
+            "web": "1:36921697619:web:d05eb6a8bffc6ac4172da6"
+          }
+        }
+      }
+    }
+  },
+  "hosting": {
+    "public": "build/web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  }
+}

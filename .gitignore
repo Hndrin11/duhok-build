@@ -55,3 +55,11 @@ app.*.map.json
 *.pem
 *.key
 secrets/
+# DUHOK BUILD local backups
+.firebase/
+*.zip
+duhok_build_code.txt
+lib/main_backup.dart
+main copy.dart
+# Firebase credentials
+android/app/google-services.json

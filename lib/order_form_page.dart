@@ -35,9 +35,8 @@ class _OrderFormPageState extends State<OrderFormPage> {
 
   bool isSending = false;
 
-  // Temporary test WhatsApp number.
-  // Later, each company will have its own number.
-  static const String testWhatsAppNumber = '9647505587863';
+  // Admin WhatsApp number (Iraq international format).
+  static const String adminWhatsAppNumber = '9647505587863';
 
   String tr(String ku, String ar, String en) {
     if (widget.language == 'ar') return ar;
@@ -132,11 +131,30 @@ class _OrderFormPageState extends State<OrderFormPage> {
     }
   }
 
-  // Prepare and open WhatsApp with the order details.
-  Future<bool> openWhatsApp() async {
+  // Convert Iraqi phone numbers to international format.
+  String normalizeWhatsAppNumber(String rawNumber) {
+    String number = rawNumber.replaceAll(RegExp(r'[^0-9]'), '');
+
+    if (number.startsWith('00')) {
+      number = number.substring(2);
+    }
+
+    if (number.startsWith('0')) {
+      number = number.substring(1);
+    }
+
+    if (!number.startsWith('964')) {
+      number = '964$number';
+    }
+
+    return number;
+  }
+
+  // Prepare the order message.
+  String buildOrderMessage() {
     final address = _addressController.text.trim();
 
-    final message = '''
+    return '''
 Duhok Build - New Order
 
 Product: ${pickName(widget.product, widget.language)}
@@ -150,11 +168,20 @@ Customer phone: ${_phoneController.text.trim()}
 Address: ${address.isEmpty ? 'Not provided' : address}
 Location: ${locationLink ?? 'Not provided'}
 ''';
+  }
+
+  // Open WhatsApp for a specific recipient.
+  Future<bool> openWhatsApp(String rawNumber) async {
+    final number = normalizeWhatsAppNumber(rawNumber);
+
+    if (number.length < 11) {
+      return false;
+    }
 
     final url = Uri.https(
       'wa.me',
-      '/$testWhatsAppNumber',
-      {'text': message},
+      '/$number',
+      {'text': buildOrderMessage()},
     );
 
     return await launchUrl(
@@ -163,7 +190,7 @@ Location: ${locationLink ?? 'Not provided'}
     );
   }
 
-  // Save order in Supabase, then open WhatsApp.
+  // Save order in Supabase.
   Future<void> submit() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -197,29 +224,7 @@ Location: ${locationLink ?? 'Not provided'}
         isSending = false;
       });
 
-      // Open WhatsApp after the order is saved.
-      try {
-        final opened = await openWhatsApp();
-
-        if (!opened && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                tr(
-                  'داواکاری هەڵگیرا، بەڵام WhatsApp نەکرایەوە.',
-                  'تم حفظ الطلب، لكن لم يتم فتح WhatsApp.',
-                  'Order saved, but WhatsApp could not be opened.',
-                ),
-              ),
-            ),
-          );
-        }
-      } catch (e) {
-        debugPrint('WHATSAPP ERROR: $e');
-      }
-
-      if (!mounted) return;
-
+      // Show the two WhatsApp send options.
       showSuccessDialog();
     } catch (e) {
       debugPrint('ORDER ERROR: $e');
@@ -245,6 +250,7 @@ Location: ${locationLink ?? 'Not provided'}
     }
   }
 
+  // Success dialog with separate company and admin buttons.
   void showSuccessDialog() {
     showDialog(
       context: context,
@@ -258,25 +264,83 @@ Location: ${locationLink ?? 'Not provided'}
           ),
           title: Text(
             tr(
-              'داواکارییەکەت نێردرا',
-              'تم إرسال طلبك',
-              'Your order was sent',
+              'داواکارییەکە تۆمار کرا',
+              'تم تسجيل الطلب',
+              'Order saved successfully',
             ),
           ),
           content: Text(
             tr(
-              'بەم زووانە پەیوەندیت پێوە دەکرێت لەسەر ژمارەی ${_phoneController.text.trim()}.',
-              'سيتم الاتصال بك قريباً على الرقم ${_phoneController.text.trim()}.',
-              'We will call you soon on ${_phoneController.text.trim()}.',
+              'ئێستا داواکارییەکە بۆ کۆمپانیا و ئەدمین بنێرە بە دوو هەنگاو.',
+              'أرسل الطلب الآن إلى الشركة والمسؤول بخطوتين.',
+              'Now send the order to the company and admin in two steps.',
             ),
           ),
           actions: [
+            TextButton.icon(
+              onPressed: () async {
+                final companyPhone =
+                    company['phone']?.toString() ?? '';
+
+                final opened = await openWhatsApp(companyPhone);
+
+                if (!opened && mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        tr(
+                          'ژمارەی WhatsApp ـی کۆمپانیا دروست نییە.',
+                          'رقم واتساب الشركة غير صحيح.',
+                          'Company WhatsApp number is invalid.',
+                        ),
+                      ),
+                    ),
+                  );
+                }
+              },
+              icon: const Icon(Icons.business),
+              label: Text(
+                tr(
+                  '١. ناردن بۆ کۆمپانیا',
+                  '١. إرسال إلى الشركة',
+                  '1. Send to company',
+                ),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () async {
+                final opened =
+                    await openWhatsApp(adminWhatsAppNumber);
+
+                if (!opened && mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        tr(
+                          'WhatsApp نەکرایەوە.',
+                          'تعذر فتح واتساب.',
+                          'Could not open WhatsApp.',
+                        ),
+                      ),
+                    ),
+                  );
+                }
+              },
+              icon: const Icon(Icons.admin_panel_settings),
+              label: Text(
+                tr(
+                  '٢. ناردن بۆ ئەدمین',
+                  '٢. إرسال إلى المسؤول',
+                  '2. Send to admin',
+                ),
+              ),
+            ),
             TextButton(
               onPressed: () {
                 Navigator.pop(dialogContext);
                 Navigator.popUntil(context, (route) => route.isFirst);
               },
-              child: Text(tr('باشە', 'حسناً', 'OK')),
+              child: Text(tr('تەواو', 'تم', 'Done')),
             ),
           ],
         );

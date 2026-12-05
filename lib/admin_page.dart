@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'rental_admin_page.dart';
 
 class AdminPage extends StatefulWidget {
   const AdminPage({super.key});
@@ -59,7 +60,6 @@ class _AdminPageState extends State<AdminPage> {
     await loadData();
   }
 
-  // Activate or deactivate a company
   Future<void> changeStatus(
     String companyId,
     bool activate,
@@ -95,7 +95,6 @@ class _AdminPageState extends State<AdminPage> {
     }
   }
 
-  // Approve or reject an advertisement
   Future<void> reviewAdvertisement(
     String advertisementId,
     bool approve,
@@ -143,7 +142,6 @@ class _AdminPageState extends State<AdminPage> {
     }
   }
 
-  // Admin-only activation and deactivation
   Future<void> changeAdvertisementActive(
     String advertisementId,
     bool activate,
@@ -179,6 +177,16 @@ class _AdminPageState extends State<AdminPage> {
         SnackBar(content: Text('Error: $e')),
       );
     }
+  }
+
+  // Open Rental Administration
+  void openRentalAdmin() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const RentalAdminPage(),
+      ),
+    );
   }
 
   Widget companyCard(Map<String, dynamic> company) {
@@ -331,7 +339,6 @@ class _AdminPageState extends State<AdminPage> {
 
             const SizedBox(height: 12),
 
-            // Approval status
             Row(
               children: [
                 const Text(
@@ -348,7 +355,6 @@ class _AdminPageState extends State<AdminPage> {
               ],
             ),
 
-            // Approval and rejection buttons
             if (isPending) ...[
               const SizedBox(height: 14),
 
@@ -389,7 +395,6 @@ class _AdminPageState extends State<AdminPage> {
               ),
             ],
 
-            // Activation controls: approved advertisements only
             if (isApproved) ...[
               const Divider(height: 25),
 
@@ -464,6 +469,15 @@ class _AdminPageState extends State<AdminPage> {
         foregroundColor: Colors.white,
         actions: [
           IconButton(
+            tooltip: 'Rental Admin',
+            onPressed: openRentalAdmin,
+            icon: const Icon(
+              Icons.construction_rounded,
+              color: Color(0xFFD6A84F),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Refresh',
             onPressed: loadData,
             icon: const Icon(Icons.refresh),
           ),
@@ -494,7 +508,39 @@ class _AdminPageState extends State<AdminPage> {
                   child: ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
-                      // Company statistics
+                      // Rental Admin entry
+                      Card(
+                        color: const Color(0xFF183653),
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.all(16),
+                          leading: const CircleAvatar(
+                            backgroundColor: Color(0xFFD6A84F),
+                            child: Icon(
+                              Icons.construction_rounded,
+                              color: Color(0xFF183653),
+                            ),
+                          ),
+                          title: const Text(
+                            'Equipment Rental Administration',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          subtitle: const Text(
+                            'Manage rental providers, equipment and requests',
+                            style: TextStyle(color: Colors.white70),
+                          ),
+                          trailing: const Icon(
+                            Icons.arrow_forward_ios,
+                            color: Color(0xFFD6A84F),
+                          ),
+                          onTap: openRentalAdmin,
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
                       Card(
                         child: ListTile(
                           leading: const Icon(
@@ -559,7 +605,6 @@ class _AdminPageState extends State<AdminPage> {
 
                       const SizedBox(height: 15),
 
-                      // Advertisement statistics
                       Card(
                         child: ListTile(
                           leading: const Icon(

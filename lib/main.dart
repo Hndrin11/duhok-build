@@ -4,7 +4,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:firebase_core/firebase_core.dart';
 
+import 'firebase_options.dart';
 import 'demo_data.dart';
 import 'product_offers_page.dart';
 import 'product_details_page.dart';
@@ -12,13 +14,27 @@ import 'supabase_config.dart';
 import 'supplier_login_page.dart';
 import 'admin_login_page.dart';
 import 'public_company_profile_page.dart';
+import 'widgets/brand_logo.dart';
+import 'rental_page.dart';
+import 'rental_provider_register_page.dart';
 
-const navy = Color(0xFF102A43);
+// ============================================================
+// DUHOK BUILD - PREMIUM DARK THEME
+// ============================================================
+
+const navy = Color(0xFF171717);
 const gold = Color(0xFFD6A84F);
-const backgroundColor = Color(0xFFF5F6F8);
+const backgroundColor = Color(0xFF171717);
+const cardColor = Color(0xFF202020);
+const inputColor = Color(0xFF292929);
+const secondaryTextColor = Color(0xFFBDBDBD);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
 
   await Supabase.initialize(
     url: supabaseUrl,
@@ -47,8 +63,20 @@ class DuhokBuildApp extends StatelessWidget {
       title: 'Duhok Build',
       theme: ThemeData(
         useMaterial3: true,
+        brightness: Brightness.dark,
         scaffoldBackgroundColor: backgroundColor,
-        colorScheme: ColorScheme.fromSeed(seedColor: navy),
+        colorScheme: const ColorScheme.dark(
+          primary: gold,
+          secondary: gold,
+          surface: cardColor,
+          onPrimary: navy,
+          onSecondary: navy,
+          onSurface: Colors.white,
+        ),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: navy,
+          foregroundColor: Colors.white,
+        ),
         fontFamily: 'Arial',
       ),
       home: const HomePage(),
@@ -65,6 +93,8 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   String language = 'ku';
+  int currentIndex = 0;
+
   String selectedCategory = 'all';
   String searchText = '';
 
@@ -74,7 +104,6 @@ class _HomePageState extends State<HomePage> {
 
   bool isFilterOpen = false;
 
-  // Advertisement state
   Map<String, dynamic>? advertisement;
   bool showAdvertisement = false;
   Timer? advertisementTimer;
@@ -144,7 +173,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // Advertisement banner: 15% screen height
   Widget buildAdvertisementBanner() {
     if (!showAdvertisement || advertisement == null) {
       return const SizedBox.shrink();
@@ -160,7 +188,7 @@ class _HomePageState extends State<HomePage> {
     return SafeArea(
       top: false,
       child: Material(
-        color: Colors.white,
+        color: cardColor,
         elevation: 8,
         child: SizedBox(
           height: bannerHeight,
@@ -173,7 +201,6 @@ class _HomePageState extends State<HomePage> {
               ),
               child: Row(
                 children: [
-                  // Close button on the left
                   IconButton(
                     tooltip: 'Close advertisement',
                     onPressed: () {
@@ -184,14 +211,11 @@ class _HomePageState extends State<HomePage> {
                     },
                     icon: const Icon(
                       Icons.close,
-                      color: Colors.grey,
+                      color: secondaryTextColor,
                       size: 23,
                     ),
                   ),
-
                   const SizedBox(width: 5),
-
-                  // Advertisement image
                   if (imageUrl.isNotEmpty)
                     ClipRRect(
                       borderRadius: BorderRadius.circular(9),
@@ -204,10 +228,10 @@ class _HomePageState extends State<HomePage> {
                           return Container(
                             width: imageSize,
                             height: imageSize,
-                            color: backgroundColor,
+                            color: inputColor,
                             child: const Icon(
                               Icons.campaign,
-                              color: navy,
+                              color: gold,
                             ),
                           );
                         },
@@ -218,19 +242,16 @@ class _HomePageState extends State<HomePage> {
                       width: imageSize,
                       height: imageSize,
                       decoration: BoxDecoration(
-                        color: backgroundColor,
+                        color: inputColor,
                         borderRadius: BorderRadius.circular(9),
                       ),
                       child: const Icon(
                         Icons.campaign,
-                        color: navy,
+                        color: gold,
                         size: 28,
                       ),
                     ),
-
                   const SizedBox(width: 12),
-
-                  // Advertisement information
                   Expanded(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -241,40 +262,38 @@ class _HomePageState extends State<HomePage> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: navy,
+                            color: Colors.white,
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-
                         const SizedBox(height: 4),
-
                         Text(
                           message,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.grey.shade700,
+                          style: const TextStyle(
+                            color: secondaryTextColor,
                             fontSize: 12,
                           ),
                         ),
-
                         const SizedBox(height: 5),
-
-                        // Clearly mark this as an advertisement
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFF3D9),
+                            color: gold.withOpacity(0.15),
                             borderRadius: BorderRadius.circular(5),
+                            border: Border.all(
+                              color: gold.withOpacity(0.35),
+                            ),
                           ),
                           child: const Text(
                             'ADVERTISEMENT',
                             style: TextStyle(
-                              color: Color(0xFF9A6A16),
+                              color: gold,
                               fontSize: 9,
                               fontWeight: FontWeight.bold,
                               letterSpacing: 0.5,
@@ -284,7 +303,6 @@ class _HomePageState extends State<HomePage> {
                       ],
                     ),
                   ),
-
                   const Icon(
                     Icons.arrow_forward_ios,
                     color: gold,
@@ -434,7 +452,7 @@ class _HomePageState extends State<HomePage> {
           Text(
             title,
             style: const TextStyle(
-              color: navy,
+              color: Colors.white,
               fontSize: 21,
               fontWeight: FontWeight.bold,
             ),
@@ -443,8 +461,8 @@ class _HomePageState extends State<HomePage> {
             const SizedBox(height: 4),
             Text(
               subtitle,
-              style: TextStyle(
-                color: Colors.grey.shade600,
+              style: const TextStyle(
+                color: secondaryTextColor,
                 fontSize: 13,
               ),
             ),
@@ -462,20 +480,24 @@ class _HomePageState extends State<HomePage> {
     return GestureDetector(
       onTap: () => selectCategory(id),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        width: 145,
+        duration: const Duration(milliseconds: 220),
+        width: 150,
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(17),
+          color: cardColor,
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: selected ? gold : Colors.grey.shade200,
+            color: selected
+                ? gold
+                : Colors.white.withOpacity(0.10),
             width: selected ? 2 : 1,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 9,
-              offset: const Offset(0, 3),
+              color: selected
+                  ? gold.withOpacity(0.13)
+                  : Colors.black.withOpacity(0.25),
+              blurRadius: selected ? 14 : 8,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
@@ -484,35 +506,75 @@ class _HomePageState extends State<HomePage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-              height: 100,
+              height: 105,
               width: double.infinity,
-              child: image == null
-                  ? const Icon(Icons.construction, size: 40)
-                  : Image.asset(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (image != null)
+                    Image.asset(
                       image,
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => const Center(
                         child: Icon(
-                          Icons.image_not_supported_outlined,
-                          color: Colors.grey,
-                          size: 35,
+                          Icons.construction,
+                          color: gold,
+                          size: 38,
+                        ),
+                      ),
+                    )
+                  else
+                    const Center(
+                      child: Icon(
+                        Icons.construction,
+                        color: gold,
+                        size: 38,
+                      ),
+                    ),
+                  Positioned(
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    height: 35,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.transparent,
+                            Colors.black.withOpacity(0.65),
+                          ],
                         ),
                       ),
                     ),
+                  ),
+                  if (selected)
+                    const Positioned(
+                      top: 8,
+                      right: 8,
+                      child: Icon(
+                        Icons.check_circle,
+                        color: gold,
+                        size: 21,
+                      ),
+                    ),
+                ],
+              ),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 11,
+                horizontal: 11,
+                vertical: 12,
               ),
               child: Text(
                 pickName(category, language),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: selected ? navy : Colors.black87,
+                  color: selected ? gold : Colors.white,
                   fontWeight: FontWeight.bold,
-                  fontSize: 14,
+                  fontSize: 13,
                 ),
               ),
             ),
@@ -530,10 +592,13 @@ class _HomePageState extends State<HomePage> {
 
     final categoryId = normalizeCategoryId(product['category']);
     final image = categoryImages[categoryId];
-    final unit = unitText(product['unit']?.toString() ?? 'piece', language);
+    final unit = unitText(
+      product['unit']?.toString() ?? 'piece',
+      language,
+    );
 
     return InkWell(
-      borderRadius: BorderRadius.circular(17),
+      borderRadius: BorderRadius.circular(18),
       onTap: () {
         Navigator.push(
           context,
@@ -547,14 +612,17 @@ class _HomePageState extends State<HomePage> {
       },
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(17),
-          border: Border.all(color: Colors.grey.shade200),
+          color: cardColor,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: gold.withOpacity(0.22),
+            width: 1,
+          ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.035),
-              blurRadius: 9,
-              offset: const Offset(0, 3),
+              color: Colors.black.withOpacity(0.25),
+              blurRadius: 12,
+              offset: const Offset(0, 5),
             ),
           ],
         ),
@@ -571,20 +639,20 @@ class _HomePageState extends State<HomePage> {
                       image,
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Container(
-                        color: const Color(0xFFE8EEF4),
+                        color: inputColor,
                         child: const Icon(
                           Icons.construction,
-                          color: navy,
+                          color: gold,
                           size: 45,
                         ),
                       ),
                     )
                   else
                     Container(
-                      color: const Color(0xFFE8EEF4),
+                      color: inputColor,
                       child: const Icon(
                         Icons.construction,
-                        color: navy,
+                        color: gold,
                         size: 45,
                       ),
                     ),
@@ -593,19 +661,40 @@ class _HomePageState extends State<HomePage> {
                     right: 9,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 5,
+                        horizontal: 10,
+                        vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: navy.withOpacity(0.9),
+                        color: navy.withOpacity(0.94),
                         borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: gold.withOpacity(0.55),
+                        ),
                       ),
                       child: Text(
                         '${productOffers.length} ${tr('کۆمپانیا', 'شركات', 'companies')}',
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: gold,
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    height: 38,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.transparent,
+                            Colors.black.withOpacity(0.55),
+                          ],
                         ),
                       ),
                     ),
@@ -623,12 +712,12 @@ class _HomePageState extends State<HomePage> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: navy,
+                      color: Colors.white,
                       fontWeight: FontWeight.bold,
                       fontSize: 15,
                     ),
                   ),
-                  const SizedBox(height: 7),
+                  const SizedBox(height: 9),
                   if (cheapest != null)
                     Text(
                       tr(
@@ -639,7 +728,7 @@ class _HomePageState extends State<HomePage> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Color(0xFF16865B),
+                        color: gold,
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
                       ),
@@ -651,23 +740,33 @@ class _HomePageState extends State<HomePage> {
                         'السعر غير متوفر',
                         'Price not available',
                       ),
-                      style: TextStyle(
-                        color: Colors.grey.shade600,
+                      style: const TextStyle(
+                        color: secondaryTextColor,
                         fontSize: 12,
                       ),
                     ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 11),
+                  Divider(
+                    color: Colors.white.withOpacity(0.12),
+                    height: 1,
+                  ),
+                  const SizedBox(height: 10),
                   Row(
                     children: [
-                      Text(
-                        tr('بینینی ئۆفەرەکان', 'عرض العروض', 'View offers'),
-                        style: const TextStyle(
-                          color: navy,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
+                      Expanded(
+                        child: Text(
+                          tr(
+                            'بینینی ئۆفەرەکان',
+                            'عرض العروض',
+                            'View offers',
+                          ),
+                          style: const TextStyle(
+                            color: gold,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
-                      const Spacer(),
                       const Icon(
                         Icons.arrow_forward_ios,
                         size: 12,
@@ -687,19 +786,19 @@ class _HomePageState extends State<HomePage> {
   Widget buildHero() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(23),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF102A43), Color(0xFF244D70)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: navy,
         borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: gold.withOpacity(0.45),
+          width: 1,
+        ),
         boxShadow: [
           BoxShadow(
-            color: navy.withOpacity(0.18),
-            blurRadius: 15,
-            offset: const Offset(0, 7),
+            color: Colors.black.withOpacity(0.30),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -708,12 +807,15 @@ class _HomePageState extends State<HomePage> {
         children: [
           Container(
             padding: const EdgeInsets.symmetric(
-              horizontal: 11,
-              vertical: 6,
+              horizontal: 12,
+              vertical: 7,
             ),
             decoration: BoxDecoration(
-              color: gold.withOpacity(0.18),
+              color: gold.withOpacity(0.13),
               borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: gold.withOpacity(0.5),
+              ),
             ),
             child: Text(
               tr(
@@ -725,11 +827,11 @@ class _HomePageState extends State<HomePage> {
                 color: gold,
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
-                letterSpacing: 0.5,
+                letterSpacing: 0.6,
               ),
             ),
           ),
-          const SizedBox(height: 17),
+          const SizedBox(height: 20),
           Text(
             tr(
               'هەموو پێویستییەکانی بیناسازی لە یەک شوێن',
@@ -743,34 +845,40 @@ class _HomePageState extends State<HomePage> {
               fontWeight: FontWeight.bold,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Text(
             tr(
               'بەراوردی نرخ و دۆزینەوەی باشترین کۆمپانیاکان لە دهۆک',
               'قارن الأسعار واكتشف أفضل الشركات في دهوك',
               'Compare prices and discover suppliers in Duhok',
             ),
-            style: TextStyle(
-              color: Colors.white.withOpacity(0.8),
+            style: const TextStyle(
+              color: secondaryTextColor,
               fontSize: 13,
-              height: 1.5,
+              height: 1.6,
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 22),
           Row(
             children: [
-              const Icon(Icons.verified, color: gold, size: 19),
-              const SizedBox(width: 7),
-              Text(
-                tr(
-                  'بەراوردی ئۆفەرەکان بە ئاسانی',
-                  'قارن العروض بسهولة',
-                  'Compare offers easily',
-                ),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+              const Icon(
+                Icons.verified,
+                color: gold,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  tr(
+                    'بەراوردی ئۆفەرەکان بە ئاسانی',
+                    'قارن العروض بسهولة',
+                    'Compare offers easily',
+                  ),
+                  style: const TextStyle(
+                    color: gold,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
@@ -782,6 +890,8 @@ class _HomePageState extends State<HomePage> {
 
   Widget buildSearch() {
     return TextField(
+      style: const TextStyle(color: Colors.white),
+      cursorColor: gold,
       onChanged: (value) {
         setState(() {
           searchText = value;
@@ -793,11 +903,12 @@ class _HomePageState extends State<HomePage> {
           'ابحث عن مادة أو شركة...',
           'Search products or companies...',
         ),
-        prefixIcon: const Icon(Icons.search, color: navy),
+        hintStyle: const TextStyle(color: secondaryTextColor),
+        prefixIcon: const Icon(Icons.search, color: gold),
         suffixIcon: searchText.isEmpty
             ? null
             : IconButton(
-                icon: const Icon(Icons.close, color: Colors.grey),
+                icon: const Icon(Icons.close, color: secondaryTextColor),
                 onPressed: () {
                   setState(() {
                     searchText = '';
@@ -805,15 +916,19 @@ class _HomePageState extends State<HomePage> {
                 },
               ),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: cardColor,
         contentPadding: const EdgeInsets.symmetric(vertical: 17),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
-          borderSide: BorderSide(color: Colors.grey.shade200),
+          borderSide: BorderSide(
+            color: Colors.white.withOpacity(0.10),
+          ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
-          borderSide: BorderSide(color: Colors.grey.shade200),
+          borderSide: BorderSide(
+            color: Colors.white.withOpacity(0.10),
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
@@ -827,12 +942,14 @@ class _HomePageState extends State<HomePage> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cardColor,
         borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(
+          color: gold.withOpacity(0.25),
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.025),
+            color: Colors.black.withOpacity(0.25),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
@@ -848,7 +965,7 @@ class _HomePageState extends State<HomePage> {
               Text(
                 tr('فلتەرەکان', 'الفلاتر', 'Filters'),
                 style: const TextStyle(
-                  color: navy,
+                  color: Colors.white,
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                 ),
@@ -859,7 +976,7 @@ class _HomePageState extends State<HomePage> {
                 child: Text(
                   tr('پاککردنەوە', 'مسح الفلاتر', 'Clear all'),
                   style: const TextStyle(
-                    color: Color(0xFFB17A25),
+                    color: gold,
                     fontWeight: FontWeight.bold,
                     fontSize: 12,
                   ),
@@ -872,7 +989,10 @@ class _HomePageState extends State<HomePage> {
                     isFilterOpen = false;
                   });
                 },
-                icon: const Icon(Icons.close, color: navy),
+                icon: const Icon(
+                  Icons.close,
+                  color: Colors.white,
+                ),
               ),
             ],
           ),
@@ -880,7 +1000,7 @@ class _HomePageState extends State<HomePage> {
           Text(
             tr('ناوچە', 'المنطقة', 'Area'),
             style: const TextStyle(
-              color: navy,
+              color: Colors.white,
               fontWeight: FontWeight.bold,
               fontSize: 13,
             ),
@@ -889,13 +1009,15 @@ class _HomePageState extends State<HomePage> {
           DropdownButtonFormField<String>(
             value: selectedArea,
             isExpanded: true,
+            dropdownColor: cardColor,
+            style: const TextStyle(color: Colors.white),
             decoration: InputDecoration(
               prefixIcon: const Icon(
                 Icons.location_on_outlined,
-                color: navy,
+                color: gold,
               ),
               filled: true,
-              fillColor: backgroundColor,
+              fillColor: inputColor,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 12,
                 vertical: 12,
@@ -929,7 +1051,7 @@ class _HomePageState extends State<HomePage> {
           Text(
             tr('مەودای نرخ', 'نطاق السعر', 'Price range'),
             style: const TextStyle(
-              color: navy,
+              color: Colors.white,
               fontWeight: FontWeight.bold,
               fontSize: 13,
             ),
@@ -939,6 +1061,8 @@ class _HomePageState extends State<HomePage> {
             children: [
               Expanded(
                 child: TextField(
+                  style: const TextStyle(color: Colors.white),
+                  cursorColor: gold,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
@@ -954,9 +1078,13 @@ class _HomePageState extends State<HomePage> {
                   },
                   decoration: InputDecoration(
                     hintText: tr('لە نرخ', 'من السعر', 'Min price'),
+                    hintStyle: const TextStyle(
+                      color: secondaryTextColor,
+                    ),
                     prefixText: '\$ ',
+                    prefixStyle: const TextStyle(color: gold),
                     filled: true,
-                    fillColor: backgroundColor,
+                    fillColor: inputColor,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 14,
@@ -971,6 +1099,8 @@ class _HomePageState extends State<HomePage> {
               const SizedBox(width: 10),
               Expanded(
                 child: TextField(
+                  style: const TextStyle(color: Colors.white),
+                  cursorColor: gold,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
@@ -986,9 +1116,13 @@ class _HomePageState extends State<HomePage> {
                   },
                   decoration: InputDecoration(
                     hintText: tr('تا نرخ', 'إلى السعر', 'Max price'),
+                    hintStyle: const TextStyle(
+                      color: secondaryTextColor,
+                    ),
                     prefixText: '\$ ',
+                    prefixStyle: const TextStyle(color: gold),
                     filled: true,
-                    fillColor: backgroundColor,
+                    fillColor: inputColor,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 14,
@@ -1013,7 +1147,7 @@ class _HomePageState extends State<HomePage> {
                 'Minimum price cannot exceed maximum price',
               ),
               style: const TextStyle(
-                color: Colors.red,
+                color: Colors.redAccent,
                 fontSize: 12,
               ),
             ),
@@ -1023,7 +1157,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // Small floating filter button on the right
   Widget buildFloatingFilter() {
     final screenWidth = MediaQuery.of(context).size.width;
     final panelWidth = screenWidth < 360 ? screenWidth - 32 : 310.0;
@@ -1039,12 +1172,14 @@ class _HomePageState extends State<HomePage> {
           width: isFilterOpen ? panelWidth : 48,
           height: isFilterOpen ? 430 : 48,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: cardColor,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.grey.shade200),
+            border: Border.all(
+              color: gold.withOpacity(0.30),
+            ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.18),
+                color: Colors.black.withOpacity(0.35),
                 blurRadius: 14,
                 offset: const Offset(0, 4),
               ),
@@ -1066,7 +1201,7 @@ class _HomePageState extends State<HomePage> {
                   child: const Center(
                     child: Icon(
                       Icons.tune,
-                      color: navy,
+                      color: gold,
                       size: 25,
                     ),
                   ),
@@ -1076,9 +1211,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final isRtl = language != 'en';
+  Widget buildHomeBody() {
     final visibleProducts = filteredProducts;
 
     final hasFilters = selectedCategory != 'all' ||
@@ -1087,39 +1220,282 @@ class _HomePageState extends State<HomePage> {
         maxPrice != null ||
         searchText.isNotEmpty;
 
+    return SafeArea(
+      child: Stack(
+        children: [
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth;
+              final columns = width >= 1000
+                  ? 4
+                  : width >= 650
+                      ? 3
+                      : 2;
+
+              return ListView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: width > 900 ? 35 : 16,
+                  vertical: 18,
+                ),
+                children: [
+                  buildHero(),
+                  const SizedBox(height: 20),
+                  buildSearch(),
+                  const SizedBox(height: 25),
+                  sectionTitle(
+                    tr('بەشەکان', 'الأقسام', 'Categories'),
+                    subtitle: tr(
+                      'جۆری کەرەستەی پێویست هەڵبژێرە',
+                      'اختر نوع مواد البناء',
+                      'Choose a material category',
+                    ),
+                  ),
+                  SizedBox(
+                    height: 155,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        GestureDetector(
+                          onTap: () => selectCategory('all'),
+                          child: Container(
+                            width: 105,
+                            margin: const EdgeInsets.only(right: 10),
+                            decoration: BoxDecoration(
+                              color: selectedCategory == 'all'
+                                  ? const Color(0xFF302718)
+                                  : cardColor,
+                              borderRadius: BorderRadius.circular(17),
+                              border: Border.all(
+                                color: selectedCategory == 'all'
+                                    ? gold
+                                    : Colors.white.withOpacity(0.10),
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(
+                                  Icons.grid_view_rounded,
+                                  color: gold,
+                                  size: 34,
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  tr('هەموویان', 'الكل', 'All'),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        ...categories.map(categoryCard),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 27),
+                  sectionTitle(
+                    tr(
+                      'کەرەستەکان',
+                      'مواد البناء',
+                      'Construction Materials',
+                    ),
+                    subtitle: tr(
+                      'کلیک لەسەر کەرەستەکە بکە بۆ بینینی ئۆفەرەکان',
+                      'اضغط على المادة لرؤية العروض',
+                      'Select a material to compare supplier offers',
+                    ),
+                  ),
+                  if (hasFilters)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        tr(
+                          '${visibleProducts.length} کەرەستە دۆزرایەوە',
+                          'تم العثور على ${visibleProducts.length} مواد',
+                          '${visibleProducts.length} products found',
+                        ),
+                        style: const TextStyle(
+                          color: gold,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  if (visibleProducts.isEmpty)
+                    Container(
+                      padding: const EdgeInsets.all(30),
+                      decoration: BoxDecoration(
+                        color: cardColor,
+                        borderRadius: BorderRadius.circular(17),
+                        border: Border.all(
+                          color: gold.withOpacity(0.20),
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          const Icon(
+                            Icons.search_off,
+                            color: gold,
+                            size: 45,
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            tr(
+                              'هیچ کەرەستەیەک نەدۆزرایەوە',
+                              'لم يتم العثور على مواد',
+                              'No products found',
+                            ),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          TextButton(
+                            onPressed: clearFilters,
+                            child: Text(
+                              tr(
+                                'پاککردنەوەی فلتەرەکان',
+                                'مسح الفلاتر',
+                                'Clear filters',
+                              ),
+                              style: const TextStyle(color: gold),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: visibleProducts.length,
+                      gridDelegate:
+                          SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: columns,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        mainAxisExtent: 255,
+                      ),
+                      itemBuilder: (context, index) {
+                        return productCard(visibleProducts[index]);
+                      },
+                    ),
+                  const SizedBox(height: 30),
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: cardColor,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: gold.withOpacity(0.30),
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        const Icon(
+                          Icons.home_work_rounded,
+                          color: gold,
+                          size: 30,
+                        ),
+                        const SizedBox(height: 9),
+                        const Text(
+                          'Duhok Build',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          tr(
+                            'پلاتفۆرمی کەرەستەی بیناسازی لە دهۆک',
+                            'منصة مواد البناء في دهوك',
+                            'Construction marketplace in Duhok',
+                          ),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: secondaryTextColor,
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Duhok Build © 2026',
+                          style: TextStyle(
+                            color: gold.withOpacity(0.9),
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+          buildFloatingFilter(),
+        ],
+      ),
+    );
+  }
+
+  // ============================================================
+  // NAVIGATION - RENTAL PAGE LANGUAGE
+  // ============================================================
+
+  void onNavigationSelected(int index) {
+    if (index == 1) {
+      setState(() {
+        currentIndex = 1;
+      });
+
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => RentalPage(
+            language: language,
+            onLanguageChanged: (newLanguage) {
+              setState(() {
+                language = newLanguage;
+              });
+            },
+          ),
+        ),
+      ).then((_) {
+        if (!mounted) return;
+
+        setState(() {
+          currentIndex = 0;
+        });
+      });
+
+      return;
+    }
+
+    setState(() {
+      currentIndex = index;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isRtl = language != 'en';
+
     return Directionality(
       textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
+        backgroundColor: backgroundColor,
         appBar: AppBar(
           backgroundColor: navy,
           foregroundColor: Colors.white,
           elevation: 0,
           titleSpacing: 16,
-          title: Row(
-            children: [
-              Container(
-                width: 35,
-                height: 35,
-                decoration: BoxDecoration(
-                  color: gold,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.home_work_rounded,
-                  color: navy,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 10),
-              const Text(
-                'Duhok Build',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 19,
-                ),
-              ),
-            ],
-          ),
+          title: BrandLogo(height: 48),
           actions: [
             IconButton(
               tooltip: 'Admin',
@@ -1135,6 +1511,7 @@ class _HomePageState extends State<HomePage> {
               initialValue: language,
               tooltip: 'Language',
               icon: const Icon(Icons.language),
+              color: cardColor,
               onSelected: (value) {
                 setState(() {
                   language = value;
@@ -1149,228 +1526,79 @@ class _HomePageState extends State<HomePage> {
             const SizedBox(width: 5),
           ],
         ),
-        body: SafeArea(
-          child: Stack(
-            children: [
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final width = constraints.maxWidth;
-                  final columns = width >= 1000
-                      ? 4
-                      : width >= 650
-                          ? 3
-                          : 2;
+        body: buildHomeBody(),
+        bottomNavigationBar: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            buildAdvertisementBanner(),
+            NavigationBar(
+              backgroundColor: navy,
+              indicatorColor: gold.withOpacity(0.18),
+              selectedIndex: currentIndex,
+              onDestinationSelected: onNavigationSelected,
 
-                  return ListView(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: width > 900 ? 35 : 16,
-                      vertical: 18,
-                    ),
-                    children: [
-                      buildHero(),
-                      const SizedBox(height: 20),
-                      buildSearch(),
-                      const SizedBox(height: 25),
-                      sectionTitle(
-                        tr('بەشەکان', 'الأقسام', 'Categories'),
-                        subtitle: tr(
-                          'جۆری کەرەستەی پێویست هەڵبژێرە',
-                          'اختر نوع مواد البناء',
-                          'Choose a material category',
-                        ),
-                      ),
-                      SizedBox(
-                        height: 155,
-                        child: ListView(
-                          scrollDirection: Axis.horizontal,
-                          children: [
-                            GestureDetector(
-                              onTap: () => selectCategory('all'),
-                              child: Container(
-                                width: 105,
-                                margin: const EdgeInsets.only(right: 10),
-                                decoration: BoxDecoration(
-                                  color: selectedCategory == 'all'
-                                      ? navy
-                                      : Colors.white,
-                                  borderRadius: BorderRadius.circular(17),
-                                  border: Border.all(
-                                    color: selectedCategory == 'all'
-                                        ? navy
-                                        : Colors.grey.shade200,
-                                  ),
-                                ),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      Icons.grid_view_rounded,
-                                      color: selectedCategory == 'all'
-                                          ? gold
-                                          : navy,
-                                      size: 34,
-                                    ),
-                                    const SizedBox(height: 10),
-                                    Text(
-                                      tr('هەموویان', 'الكل', 'All'),
-                                      style: TextStyle(
-                                        color: selectedCategory == 'all'
-                                            ? Colors.white
-                                            : navy,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            ...categories.map(categoryCard),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 27),
-                      sectionTitle(
-                        tr(
-                          'کەرەستەکان',
-                          'مواد البناء',
-                          'Construction Materials',
-                        ),
-                        subtitle: tr(
-                          'کلیک لەسەر کەرەستەکە بکە بۆ بینینی ئۆفەرەکان',
-                          'اضغط على المادة لرؤية العروض',
-                          'Select a material to compare supplier offers',
-                        ),
-                      ),
-                      if (hasFilters)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: Text(
-                            tr(
-                              '${visibleProducts.length} کەرەستە دۆزرایەوە',
-                              'تم العثور على ${visibleProducts.length} مواد',
-                              '${visibleProducts.length} products found',
-                            ),
-                            style: const TextStyle(
-                              color: navy,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ),
-                      if (visibleProducts.isEmpty)
-                        Container(
-                          padding: const EdgeInsets.all(30),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(17),
-                          ),
-                          child: Column(
-                            children: [
-                              const Icon(
-                                Icons.search_off,
-                                color: Colors.grey,
-                                size: 45,
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                tr(
-                                  'هیچ کەرەستەیەک نەدۆزرایەوە',
-                                  'لم يتم العثور على مواد',
-                                  'No products found',
-                                ),
-                                style: const TextStyle(
-                                  color: navy,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              TextButton(
-                                onPressed: clearFilters,
-                                child: Text(
-                                  tr(
-                                    'پاککردنەوەی فلتەرەکان',
-                                    'مسح الفلاتر',
-                                    'Clear filters',
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      else
-                        GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: visibleProducts.length,
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: columns,
-                            crossAxisSpacing: 12,
-                            mainAxisSpacing: 12,
-                            mainAxisExtent: 255,
-                          ),
-                          itemBuilder: (context, index) {
-                            return productCard(visibleProducts[index]);
-                          },
-                        ),
-                      const SizedBox(height: 30),
-                      Container(
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          color: navy,
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: Column(
-                          children: [
-                            const Icon(
-                              Icons.home_work_rounded,
-                              color: gold,
-                              size: 30,
-                            ),
-                            const SizedBox(height: 9),
-                            const Text(
-                              'Duhok Build',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              tr(
-                                'پلاتفۆرمی کەرەستەی بیناسازی لە دهۆک',
-                                'منصة مواد البناء في دهوك',
-                                'Construction marketplace in Duhok',
-                              ),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: Colors.white.withOpacity(0.75),
-                                fontSize: 12,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              'Duhok Build © 2026',
-                              style: TextStyle(
-                                color: gold.withOpacity(0.9),
-                                fontSize: 11,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-              buildFloatingFilter(),
-            ],
-          ),
+              // Bottom navigation labels change with app language.
+              destinations: [
+                NavigationDestination(
+                  icon: const Icon(
+                    Icons.home_outlined,
+                    color: Colors.white70,
+                  ),
+                  selectedIcon: const Icon(
+                    Icons.home,
+                    color: gold,
+                  ),
+                  label: tr('سەرەکی', 'الرئيسية', 'Home'),
+                ),
+                NavigationDestination(
+                  icon: const Icon(
+                    Icons.construction_outlined,
+                    color: Colors.white70,
+                  ),
+                  selectedIcon: const Icon(
+                    Icons.construction,
+                    color: gold,
+                  ),
+                  label: tr(
+                    'کرێدانی ئامێر',
+                    'تأجير المعدات',
+                    'Rental',
+                  ),
+                ),
+                NavigationDestination(
+                  icon: const Icon(
+                    Icons.favorite_border,
+                    color: Colors.white70,
+                  ),
+                  selectedIcon: const Icon(
+                    Icons.favorite,
+                    color: gold,
+                  ),
+                  label: tr(
+                    'دڵخوازەکان',
+                    'المفضلة',
+                    'Favorites',
+                  ),
+                ),
+                NavigationDestination(
+                  icon: const Icon(
+                    Icons.person_outline,
+                    color: Colors.white70,
+                  ),
+                  selectedIcon: const Icon(
+                    Icons.person,
+                    color: gold,
+                  ),
+                  label: tr(
+                    'پرۆفایل',
+                    'الملف الشخصي',
+                    'Profile',
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
-
-        // Advertisement banner at the bottom of Home Page
-        bottomNavigationBar: buildAdvertisementBanner(),
       ),
     );
   }
