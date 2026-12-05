@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -17,6 +16,8 @@ import 'public_company_profile_page.dart';
 import 'widgets/brand_logo.dart';
 import 'rental_page.dart';
 import 'rental_provider_register_page.dart';
+import 'favorites_page.dart';
+import 'favorites_service.dart';
 
 // ============================================================
 // DUHOK BUILD - PREMIUM DARK THEME
@@ -49,6 +50,9 @@ Future<void> main() async {
   } catch (e) {
     debugPrint('SUPABASE ERROR (using demo data): $e');
   }
+
+  // Initialize Favorites and load saved products.
+  await FavoritesService.instance.init();
 
   runApp(const DuhokBuildApp());
 }
@@ -584,6 +588,10 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  // ============================================================
+  // PRODUCT CARD WITH FAVORITES
+  // ============================================================
+
   Widget productCard(Map<String, dynamic> product) {
     final productOffers = offersForProduct(product['id'].toString());
 
@@ -597,189 +605,228 @@ class _HomePageState extends State<HomePage> {
       language,
     );
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(18),
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => ProductDetailsPage(
-              language: language,
-              product: product,
+    return AnimatedBuilder(
+      animation: FavoritesService.instance,
+      builder: (context, child) {
+        final isFavorite =
+            FavoritesService.instance.isFavorite(product['id']);
+
+        return InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => ProductDetailsPage(
+                  language: language,
+                  product: product,
+                ),
+              ),
+            );
+          },
+          child: Container(
+            decoration: BoxDecoration(
+              color: cardColor,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: gold.withOpacity(0.22),
+                width: 1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.25),
+                  blurRadius: 12,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (image != null)
+                        Image.asset(
+                          image,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            color: inputColor,
+                            child: const Icon(
+                              Icons.construction,
+                              color: gold,
+                              size: 45,
+                            ),
+                          ),
+                        )
+                      else
+                        Container(
+                          color: inputColor,
+                          child: const Icon(
+                            Icons.construction,
+                            color: gold,
+                            size: 45,
+                          ),
+                        ),
+
+                      // Favorite button.
+                      Positioned(
+                        top: 9,
+                        left: 9,
+                        child: Material(
+                          color: navy.withOpacity(0.94),
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () {
+                              FavoritesService.instance.toggle(
+                                product['id'],
+                              );
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: Icon(
+                                isFavorite
+                                    ? Icons.favorite
+                                    : Icons.favorite_border,
+                                color: isFavorite ? gold : Colors.white,
+                                size: 21,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      // Number of companies.
+                      Positioned(
+                        top: 9,
+                        right: 9,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: navy.withOpacity(0.94),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: gold.withOpacity(0.55),
+                            ),
+                          ),
+                          child: Text(
+                            '${productOffers.length} ${tr('کۆمپانیا', 'شركات', 'companies')}',
+                            style: const TextStyle(
+                              color: gold,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      Positioned(
+                        bottom: 0,
+                        left: 0,
+                        right: 0,
+                        height: 38,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.transparent,
+                                Colors.black.withOpacity(0.55),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        pickName(product, language),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
+                      ),
+                      const SizedBox(height: 9),
+                      if (cheapest != null)
+                        Text(
+                          tr(
+                            'لە $cheapest \$ $unit',
+                            'من $cheapest \$ $unit',
+                            'From $cheapest \$ $unit',
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: gold,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
+                        )
+                      else
+                        Text(
+                          tr(
+                            'نرخ بەردەست نییە',
+                            'السعر غير متوفر',
+                            'Price not available',
+                          ),
+                          style: const TextStyle(
+                            color: secondaryTextColor,
+                            fontSize: 12,
+                          ),
+                        ),
+                      const SizedBox(height: 11),
+                      Divider(
+                        color: Colors.white.withOpacity(0.12),
+                        height: 1,
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              tr(
+                                'بینینی ئۆفەرەکان',
+                                'عرض العروض',
+                                'View offers',
+                              ),
+                              style: const TextStyle(
+                                color: gold,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          const Icon(
+                            Icons.arrow_forward_ios,
+                            size: 12,
+                            color: gold,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         );
       },
-      child: Container(
-        decoration: BoxDecoration(
-          color: cardColor,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: gold.withOpacity(0.22),
-            width: 1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.25),
-              blurRadius: 12,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (image != null)
-                    Image.asset(
-                      image,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        color: inputColor,
-                        child: const Icon(
-                          Icons.construction,
-                          color: gold,
-                          size: 45,
-                        ),
-                      ),
-                    )
-                  else
-                    Container(
-                      color: inputColor,
-                      child: const Icon(
-                        Icons.construction,
-                        color: gold,
-                        size: 45,
-                      ),
-                    ),
-                  Positioned(
-                    top: 9,
-                    right: 9,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: navy.withOpacity(0.94),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: gold.withOpacity(0.55),
-                        ),
-                      ),
-                      child: Text(
-                        '${productOffers.length} ${tr('کۆمپانیا', 'شركات', 'companies')}',
-                        style: const TextStyle(
-                          color: gold,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    height: 38,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.transparent,
-                            Colors.black.withOpacity(0.55),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    pickName(product, language),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                    ),
-                  ),
-                  const SizedBox(height: 9),
-                  if (cheapest != null)
-                    Text(
-                      tr(
-                        'لە $cheapest \$ $unit',
-                        'من $cheapest \$ $unit',
-                        'From $cheapest \$ $unit',
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: gold,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
-                      ),
-                    )
-                  else
-                    Text(
-                      tr(
-                        'نرخ بەردەست نییە',
-                        'السعر غير متوفر',
-                        'Price not available',
-                      ),
-                      style: const TextStyle(
-                        color: secondaryTextColor,
-                        fontSize: 12,
-                      ),
-                    ),
-                  const SizedBox(height: 11),
-                  Divider(
-                    color: Colors.white.withOpacity(0.12),
-                    height: 1,
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          tr(
-                            'بینینی ئۆفەرەکان',
-                            'عرض العروض',
-                            'View offers',
-                          ),
-                          style: const TextStyle(
-                            color: gold,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      const Icon(
-                        Icons.arrow_forward_ios,
-                        size: 12,
-                        color: gold,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -1526,7 +1573,9 @@ class _HomePageState extends State<HomePage> {
             const SizedBox(width: 5),
           ],
         ),
-        body: buildHomeBody(),
+        body: currentIndex == 2
+            ? FavoritesPage(language: language)
+            : buildHomeBody(),
         bottomNavigationBar: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

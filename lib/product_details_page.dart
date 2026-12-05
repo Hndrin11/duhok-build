@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'demo_data.dart';
 import 'product_offers_page.dart';
+import 'favorites_service.dart';
 
 class ProductDetailsPage extends StatelessWidget {
   final String language;
@@ -68,11 +69,37 @@ class ProductDetailsPage extends StatelessWidget {
               fontSize: 19,
             ),
           ),
+          actions: [
+            AnimatedBuilder(
+              animation: FavoritesService.instance,
+              builder: (context, child) {
+                final isFavorite = FavoritesService.instance.isFavorite(
+                  product['id'],
+                );
+
+                return IconButton(
+                  tooltip: isFavorite
+                      ? tr('لابردن لە دڵخوازەکان', 'إزالة من المفضلة', 'Remove from favorites')
+                      : tr('زیادکردن بۆ دڵخوازەکان', 'إضافة إلى المفضلة', 'Add to favorites'),
+                  onPressed: () {
+                    FavoritesService.instance.toggle(product['id']);
+                  },
+                  icon: Icon(
+                    isFavorite
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                    color: gold,
+                    size: 27,
+                  ),
+                );
+              },
+            ),
+            const SizedBox(width: 8),
+          ],
         ),
         body: ListView(
           padding: const EdgeInsets.all(18),
           children: [
-            // Product image
             Container(
               height: 270,
               decoration: BoxDecoration(
@@ -134,7 +161,6 @@ class ProductDetailsPage extends StatelessWidget {
 
             const SizedBox(height: 22),
 
-            // Product name
             Text(
               pickName(product, language),
               style: const TextStyle(
@@ -160,7 +186,6 @@ class ProductDetailsPage extends StatelessWidget {
 
             const SizedBox(height: 22),
 
-            // Information card
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
@@ -201,7 +226,6 @@ class ProductDetailsPage extends StatelessWidget {
 
             const SizedBox(height: 22),
 
-            // Offers card
             Container(
               padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
